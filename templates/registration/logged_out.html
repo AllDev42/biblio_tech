@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Signed out{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+  <i class="bi bi-check2-circle display-3 text-success"></i>
+  <h1 class="h4 mt-3">You have been signed out.</h1>
+  <a class="btn btn-primary mt-3" href="{% url 'biblioteka:catalog' %}">Back to catalog</a>
+</div>
+{% endblock %}

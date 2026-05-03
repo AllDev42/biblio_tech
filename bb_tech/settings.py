@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+from django.contrib.messages import constants as message_constants
 
 load_dotenv()
 
@@ -25,12 +26,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-o6a)-ko^kd6ja=nc5tm@gnhl&g0$$%dxjwv(vk*2mzbqj$x2a!'
+SECRET_KEY = os.getenv(
+    'ENV_SECRET_KEY',
+    'django-insecure-o6a)-ko^kd6ja=nc5tm@gnhl&g0$$%dxjwv(vk*2mzbqj$x2a!',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -42,6 +46,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',
+    # Local apps
+    'biblioteka.apps.BibliotekaConfig',
 ]
 
 MIDDLEWARE = [
@@ -59,8 +66,7 @@ ROOT_URLCONF = 'bb_tech.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates']
-        ,
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -86,7 +92,7 @@ DATABASES = {
         'NAME': os.getenv('PGDBNAME'),
         'USER': os.getenv('PGUSERNAME'),
         'PASSWORD': os.getenv('PGPASS'),
-        'HOST': 'localhost',
+        'HOST': os.getenv('PGHOST', 'localhost'),
         'PORT': os.getenv('PGPORT', '5433'),
     }
 }
@@ -127,3 +133,31 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Media files (uploaded book covers, author photos)
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Auth redirects
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'biblioteka:dashboard'
+LOGOUT_REDIRECT_URL = 'biblioteka:catalog'
+
+
+# Map Django message tags to Bootstrap 5 alert classes
+MESSAGE_TAGS = {
+    message_constants.DEBUG: 'secondary',
+    message_constants.INFO: 'info',
+    message_constants.SUCCESS: 'success',
+    message_constants.WARNING: 'warning',
+    message_constants.ERROR: 'danger',
+}
+
+
+# Library business rules
+RESERVATION_DURATION_DAYS = 14

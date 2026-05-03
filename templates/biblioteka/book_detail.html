@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ book.title }} · bb_tech Library{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'biblioteka:catalog' %}">Catalog</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ book.title }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      {% if book.cover %}
+        <img src="{{ book.cover.url }}" class="cover-detail card-img-top" alt="cover">
+      {% else %}
+        <div class="cover-img cover-placeholder" style="height:420px">
+          {{ book.title|slice:":1"|upper }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-8">
+    <h1 class="h2">{{ book.title }}</h1>
+    <p class="text-muted mb-2">
+      by
+      {% for a in book.authors.all %}
+        <a href="?author={{ a.id }}" class="text-decoration-none">{{ a.full_name }}</a>{% if not forloop.last %}, {% endif %}
+      {% endfor %}
+    </p>
+    <div class="mb-3">
+      {% for g in book.genres.all %}
+        <span class="badge badge-genre me-1">{{ g.name }}</span>
+      {% endfor %}
+    </div>
+
+    <dl class="row small">
+      <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">{{ book.isbn }}</dd>
+      {% if book.published_year %}
+        <dt class="col-sm-3">Published</dt><dd class="col-sm-9">{{ book.published_year }}</dd>
+      {% endif %}
+      {% if book.publisher %}
+        <dt class="col-sm-3">Publisher</dt><dd class="col-sm-9">{{ book.publisher }}</dd>
+      {% endif %}
+      {% if book.pages %}
+        <dt class="col-sm-3">Pages</dt><dd class="col-sm-9">{{ book.pages|intcomma }}</dd>
+      {% endif %}
+      <dt class="col-sm-3">Language</dt><dd class="col-sm-9">{{ book.language }}</dd>
+    </dl>
+
+    {% if book.summary %}
+      <h5 class="mt-4">Summary</h5>
+      <p>{{ book.summary|linebreaks }}</p>
+    {% endif %}
+
+    <hr>
+
+    <div class="d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">
+        Copies
+        {% if available_count > 0 %}
+          <span class="badge bg-success">{{ available_count }}/{{ total_count }} available</span>
+        {% else %}
+          <span class="badge bg-secondary">0/{{ total_count }} available</span>
+        {% endif %}
+      </h4>
+      {% if user.is_authenticated %}
+        {% if available_count > 0 %}
+          <form method="post" action="{% url 'biblioteka:reserve_book' book.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-primary">
+              <i class="bi bi-bookmark-plus"></i> Reserve a copy (2 weeks)
+            </button>
+          </form>
+        {% else %}
+          <button class="btn btn-secondary" disabled>
+            <i class="bi bi-bookmark-x"></i> No copies available
+          </button>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-outline-primary"
+           href="{% url 'login' %}?next={{ request.path }}">
+          Sign in to reserve
+        </a>
+      {% endif %}
+    </div>
+
+    <ul class="list-group mt-3">
+      {% for c in copies %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <i class="bi bi-bookmark"></i>
+            <strong>{{ c.obj.inventory_id }}</strong>
+            <span class="text-muted">· {{ c.obj.get_condition_display }}</span>
+          </div>
+          {% if c.is_reserved %}
+            <span class="badge bg-warning text-dark">
+              Reserved until {{ c.active_reservation.due_at|date:"Y-m-d" }}
+            </span>
+          {% else %}
+            <span class="badge bg-success">Available</span>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="list-group-item text-muted">No physical copies registered yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}
