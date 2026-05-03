@@ -8,9 +8,11 @@ Usage:
 from __future__ import annotations
 
 import random
+import urllib.request
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -18,7 +20,7 @@ from django.utils.text import slugify
 
 try:
     from faker import Faker
-except ImportError as exc:  # pragma: no cover
+except ImportError as exc:
     raise SystemExit(
         "Faker is required for seed_db. Install with: pip install Faker"
     ) from exc
@@ -31,6 +33,29 @@ GENRES_BASE = [
     "Historical Fiction", "Biography", "Philosophy", "Poetry",
     "Young Adult", "Horror", "Non-fiction", "Adventure", "Drama",
 ]
+
+COVER_COLORS = [
+    ("3d405b", "f4f1de"),
+    ("e07a5f", "f4f1de"),
+    ("81b29a", "f4f1de"),
+    ("f2cc8f", "3d405b"),
+    ("264653", "e9c46a"),
+    ("2a9d8f", "f4f1de"),
+    ("c94f2c", "faf8f5"),
+    ("5c4033", "f0ede8"),
+]
+
+
+def fetch_cover(title: str) -> ContentFile | None:
+    """Downloads placeholder cover from fakeimg.pl and returns as ContentFile."""
+    try:
+        bg, fg = random.choice(COVER_COLORS)
+        short = title[:20].replace(" ", "+").replace("&", "and")
+        url = f"https://fakeimg.pl/200x300/{bg}/{fg}/?text={short}&font=noto"
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            return ContentFile(resp.read())
+    except Exception:
+        return None
 
 
 class Command(BaseCommand):
@@ -47,12 +72,18 @@ class Command(BaseCommand):
             help="Delete all existing library data first.",
         )
         parser.add_argument("--locale", default="en_US")
+        parser.add_argument(          # <-- nowy argument
+            "--no-covers",
+            action="store_true",
+            help="Skip downloading cover placeholders (faster).",
+        )
 
     @transaction.atomic
     def handle(self, *args, **opts):
         fake = Faker(opts["locale"])
         Faker.seed(42)
         random.seed(42)
+        skip_covers = opts["no_covers"]
 
         if opts["flush"]:
             self.stdout.write(self.style.WARNING("Flushing library data…"))
@@ -91,10 +122,12 @@ class Command(BaseCommand):
         existing_books = Book.objects.count()
         to_create = max(0, opts["books"] - existing_books)
         new_books: list[Book] = []
-        for _ in range(to_create):
+
+        for i in range(to_create):
             title = fake.sentence(nb_words=random.randint(2, 5)).rstrip(".")
             isbn = fake.unique.isbn13()
-            book = Book.objects.create(
+
+            book = Book(
                 title=title,
                 summary=fake.paragraph(nb_sentences=6),
                 isbn=isbn,
@@ -103,6 +136,19 @@ class Command(BaseCommand):
                 pages=random.randint(80, 900),
                 language=random.choice(["English", "Polish", "German", "French"]),
             )
+
+            if not skip_covers:
+                cover_file = fetch_cover(title)
+                if cover_file:
+                    safe_name = slugify(title)[:40]
+                    book.cover.save(f"{safe_name}.jpg", cover_file, save=False)
+                    self.stdout.write(f"  Cover {i+1}/{to_create}: {title[:40]}")
+                else:
+                    self.stdout.write(
+                        self.style.WARNING(f"  Cover {i+1}/{to_create}: failed (skipped)")
+                    )
+
+            book.save()
             book.authors.set(random.sample(authors, k=random.randint(1, 2)))
             book.genres.set(random.sample(genres, k=random.randint(1, 3)))
             new_books.append(book)
@@ -159,7 +205,6 @@ class Command(BaseCommand):
             random.shuffle(free_copies)
             sample = free_copies[: min(len(free_copies), len(users) * 2)]
             for copy in sample[: len(sample) // 2]:
-                # Active reservation
                 reserved = timezone.now() - timedelta(days=random.randint(0, 5))
                 Reservation.objects.create(
                     user=random.choice(users),
@@ -170,7 +215,6 @@ class Command(BaseCommand):
                 )
                 reservation_count += 1
             for copy in sample[len(sample) // 2:]:
-                # History (already returned)
                 reserved = timezone.now() - timedelta(days=random.randint(40, 200))
                 returned = reserved + timedelta(days=random.randint(2, 14))
                 Reservation.objects.create(

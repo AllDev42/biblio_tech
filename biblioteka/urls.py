@@ -1,5 +1,6 @@
 from django.urls import path
-
+from django.conf.urls.static import static
+from django.conf import settings
 from . import views
 
 app_name = "biblioteka"
@@ -14,4 +15,5 @@ urlpatterns = [
         name="cancel_reservation",
     ),
     path("me/", views.dashboard, name="dashboard"),
-]
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
