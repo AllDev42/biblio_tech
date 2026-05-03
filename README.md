@@ -449,7 +449,7 @@ This project is available under the MIT License.
 
 ## Authors
 
-- **bb_tech Team** - Educational library system project
+- **Marek Grzelak** - Educational library system project
 
 ## Contact
 
