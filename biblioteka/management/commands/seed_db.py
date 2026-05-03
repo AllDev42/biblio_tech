@@ -51,8 +51,9 @@ def fetch_cover(title: str) -> ContentFile | None:
     try:
         bg, fg = random.choice(COVER_COLORS)
         short = title[:20].replace(" ", "+").replace("&", "and")
-        url = f"https://fakeimg.pl/200x300/{bg}/{fg}/?text={short}&font=noto"
-        with urllib.request.urlopen(url, timeout=5) as resp:
+        url = f"https://dummyimage.com/200x300/{bg}/{fg}.jpg?text={short}"
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=10) as resp:
             return ContentFile(resp.read())
     except Exception:
         return None
