@@ -58,7 +58,7 @@ A modern library management system built with Django 6.0, enabling management of
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-repo/bb_tech.git
+   git clone https://github.com/AllDev42/biblio_tech.git
    cd bb_tech
    ```
 
@@ -81,7 +81,7 @@ A modern library management system built with Django 6.0, enabling management of
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-repo/bb_tech.git
+   git clone https://github.com/AllDev42/biblio_tech.git
    cd bb_tech
    ```
 
