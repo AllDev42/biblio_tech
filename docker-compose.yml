@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # Baza danych PostgreSQL
+  db:
+    image: postgres:16-alpine
+    env_file:
+      - .env.docker
+    container_name: bb_tech_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      #POSTGRES_DB: bb_tech_db
+      #POSTGRES_USER: bb_tech_user
+      #POSTGRES_PASSWORD: secure_password_123
+      DB_HOST: db
+      DB_PORT: 5432
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bb_tech_user -d bb_tech_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Aplikacja Django
+  web:
+    build: .
+    env_file:
+      - .env.docker
+    container_name: bb_tech_web
+    command: gunicorn --bind 0.0.0.0:8000 --workers 3 bb_tech.wsgi:application
+    volumes:
+      - .:/app
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    expose:
+      - "8000"
+    environment:
+      - DEBUG=0
+      - SECRET_KEY=django-insecure-docker-key-change-in-production
+      - DATABASE_URL=postgresql://bb_tech_user:secure_password_123@db:5432/bb_tech_db
+      - ALLOWED_HOSTS=localhost,127.0.0.1
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Serwer Nginx
+  nginx:
+    image: nginx:alpine
+    container_name: bb_tech_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
+    depends_on:
+      - web
+
+volumes:
+  postgres_data:
+  static_volume:
+  media_volume:
